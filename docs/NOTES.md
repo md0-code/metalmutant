@@ -2,7 +2,7 @@
 
 ## Windows
 
-Double-click `MetalMutant.exe`. Set the data folder, fullscreen, scale, sound, language and cheats in `metal.ini`. Use Alt+Enter to toggle fullscreen and Pause to quit.
+Double-click `MetalMutant.exe`. Set the data folder, fullscreen, scale, sound, language and cheats in `metal.ini`. Run `MetalMutant.exe -d` to open the debug console. Use Alt+Enter to toggle fullscreen and Pause to quit.
 
 ## Miyoo Mini (Allium)
 

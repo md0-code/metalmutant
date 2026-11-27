@@ -7,7 +7,7 @@
 # modules, applies the patch series, cross-compiles with the local Miyoo
 # toolchain (../toolchain), and assembles a ready-to-install Allium package:
 #
-#   dist/miyoo-allium/MetalMutant.pak
+#   build/miyoo/player/MetalMutant.pak
 #
 # Game data files are NOT distributed with this repo — copy your own
 # Metal Mutant .IO files into the package's data/ folder.
@@ -160,7 +160,7 @@ if [[ ! -f "${BINARY}" ]]; then
     exit 1
 fi
 
-PACKAGE_DEST_ROOT="${ROOT_DIR}/${DIST_DIR}/miyoo-allium"
+PACKAGE_DEST_ROOT="${ROOT_DIR}/${BUILD_DIR}/player"
 PACKAGE_DEST="${PACKAGE_DEST_ROOT}/${PACKAGE_NAME}"
 mkdir -p "${PACKAGE_DEST}/data"
 

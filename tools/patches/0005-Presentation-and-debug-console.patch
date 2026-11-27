@@ -1,0 +1,293 @@
+From 3c02ccc640659db6bb857d37668aa0b12b2b5ba9 Mon Sep 17 00:00:00 2001
+From: md0-code <contact@md0.ro>
+Date: Fri, 27 Nov 2026 18:13:59 +0200
+Subject: [PATCH] Keep transition backdrops black and make the Windows console
+ opt-in
+
+---
+ CMakeLists.txt     |  7 +------
+ src/alis.c         |  5 ++++-
+ src/image.c        | 16 +++++++++++++++-
+ src/main.c         | 23 +++++++++++++++++++++++
+ src/opcodes.c      |  4 ++++
+ src/sys/sys_sdl2.c | 33 ++++++++++++++++++---------------
+ 6 files changed, 65 insertions(+), 23 deletions(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 02fe53c..43945c1 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -6,11 +6,6 @@ enable_testing()
+ 
+ option(ALIS_MIYOO_ALLIUM "Build for the Miyoo Mini (Allium CFW)" OFF)
+ 
+-# Comment "set..." to disable output to console for alis on Windows
+-if (CMAKE_SYSTEM_NAME STREQUAL "Windows" AND NOT MSVC)
+-    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -mconsole")
+-endif()
+-
+ # SDL2
+ # If SDL2 package is not found and cannot be installed for any reason, a quick fix can be made:
+ #    place the devel-version of SDL2 in the src/SDL2 folder (make sure the cmake folder is available
+@@ -118,7 +113,7 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Windows")
+        ${CMAKE_CURRENT_LIST_DIR}/src/icons/alis.rc)
+ endif()
+ 
+-add_executable(${PROJECT_NAME} ${alis_SOURCES})
++add_executable(${PROJECT_NAME} WIN32 ${alis_SOURCES})
+ 
+ if(NOT MSVC)
+     target_link_libraries(${PROJECT_NAME} m)
+diff --git a/src/alis.c b/src/alis.c
+index 7d446bf..ff60e3e 100644
+--- a/src/alis.c
++++ b/src/alis.c
+@@ -740,6 +740,7 @@ void alis_load_state(void)
+         return;
+        }
+ 
++    sys_lock_renderer();
+     char savepath[kPathMaxLen] = {0};
+     strcpy(savepath, alis.platform.path);
+     char savemain[kPathMaxLen] = {0};
+@@ -943,7 +944,9 @@ void alis_load_state(void)
+     
+     fclose(fp);
+ 
+-    host.pixelbuf.palette = image.ampalet;
++    host.pixelbuf.data = image.physic;
++    host.pixelbuf.palette = image.mpalet;
++    sys_unlock_renderer();
+ 
+     sys_init_timers();
+ 
+diff --git a/src/image.c b/src/image.c
+index 87de3da..bd81a45 100644
+--- a/src/image.c
++++ b/src/image.c
+@@ -253,6 +253,7 @@ void topalet(void)
+ 
+ void topalette(u8 *paldata, s32 duration)
+ {
++    sys_lock_renderer();
+     if (alis.platform.kind == EPlatformMac)
+     {
+         memset(image.atpalet, 0, 4);
+@@ -373,10 +374,12 @@ void topalette(u8 *paldata, s32 duration)
+     }
+     
+     set_update_cursor();
++    sys_unlock_renderer();
+ }
+ 
+ void toblackpal(s16 duration)
+ {
++    sys_lock_renderer();
+     selpalet();
+ 
+     memset(image.atpalet, 0, 1024);
+@@ -406,6 +409,7 @@ void toblackpal(s16 duration)
+         image.palt0 = 1;
+         image.palc = duration;
+     }
++    sys_unlock_renderer();
+ }
+ 
+ void savepal(s16 mode)
+@@ -2009,7 +2013,15 @@ void destofen(sSprite *sprite)
+             }
+             else
+             {
+-                draw_rect(&pos, &bmp, bitmap[1]);
++                u8 color = bitmap[1];
++                // The DOS full-screen backdrops use 5 (logo), 7 (game) or
++                // 12 (intro/menu) for black. Slot 0 is black in each palette,
++                // including the outgoing palette while a new scene is painted.
++                if (alis.platform.uid == EGameMetalMutant && alis.platform.kind == EPlatformPC &&
++                    read16(bitmap + 2) == 319 && read16(bitmap + 4) == 199 &&
++                    (color == 5 || color == 7 || color == 12))
++                    color = 0;
++                draw_rect(&pos, &bmp, color);
+             }
+             break;
+         }
+@@ -2653,6 +2665,7 @@ u32 itroutine(u32 interval, void *param)
+         prevtick = tick;
+ #endif
+ 
++    sys_lock_renderer();
+     u8 prevtiming = image.vtiming;
+     alis.timeclock ++;
+     image.fitroutine = 1;
+@@ -2676,6 +2689,7 @@ u32 itroutine(u32 interval, void *param)
+     }
+     
+     image.fitroutine = 0;
++    sys_unlock_renderer();
+ #if ALIS_SDL_VER < 2
+     prevtick = tick;
+ #endif
+diff --git a/src/main.c b/src/main.c
+index cd9ac35..2c122cc 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -48,6 +48,8 @@ int disalis = DEBUG_SCRIPT;
+ 
+ #ifdef _WIN32
+ # include <direct.h>
++# include <windows.h>
++# include <io.h>
+ # define ALIS_MKDIR(p) _mkdir(p)
+ # define ALIS_STRCASECMP _stricmp
+ #else
+@@ -162,7 +164,28 @@ void usage(void) {
+     fflush(stdout);
+ }
+ 
++#ifdef _WIN32
++static void open_console(int argc, char **argv) {
++    int debug = 0, command_output = 0;
++    for (int i = 1; i < argc; ++i) {
++        if (strcmp(argv[i], "-d") == 0) debug = 1;
++        if (strcmp(argv[i], "-u") == 0 || strcmp(argv[i], "-h") == 0 ||
++            strcmp(argv[i], "--help") == 0) command_output = 1;
++    }
++    if (!debug && !command_output) return;
++    if (!AttachConsole(ATTACH_PARENT_PROCESS) && GetLastError() != ERROR_ACCESS_DENIED) {
++        if (!debug || !AllocConsole()) return;
++    }
++    // Keep redirection when launched from a terminal or a build tool.
++    if (_fileno(stdout) < 0) freopen("CONOUT$", "w", stdout);
++    if (_fileno(stderr) < 0) freopen("CONOUT$", "w", stderr);
++}
++#endif
++
+ int main(int argc, char *argv[]) {
++#ifdef _WIN32
++    open_console(argc, argv);
++#endif
+ 
+     u8 result = 0;
+     setvbuf(stdout, NULL, _IONBF, 0);
+diff --git a/src/opcodes.c b/src/opcodes.c
+index ba9fde2..2f7167a 100644
+--- a/src/opcodes.c
++++ b/src/opcodes.c
+@@ -2389,12 +2389,14 @@ static void cdefcolor(void) {
+     }
+     
+     s16 index = alis.varD7 * 4;
++    sys_lock_renderer();
+     image.mpalet[index + 0] = r;
+     image.mpalet[index + 1] = g;
+     image.mpalet[index + 2] = b;
+     
+     setmpalet();
+     set_update_cursor();
++    sys_unlock_renderer();
+ }
+ 
+ // Codopname no. 107 opcode 0x6a ctiming
+@@ -3822,6 +3824,7 @@ static void cmovcolor(void) {
+ 
+     if (alis.platform.bpp == 4)
+     {
++        sys_lock_renderer();
+         if (change < 0)
+         {
+             change = -change;
+@@ -3842,6 +3845,7 @@ static void cmovcolor(void) {
+         image.defpalet = 0;
+ 
+         set_update_cursor();
++        sys_unlock_renderer();
+     }
+ }
+ 
+diff --git a/src/sys/sys_sdl2.c b/src/sys/sys_sdl2.c
+index defe182..b0e752f 100644
+--- a/src/sys/sys_sdl2.c
++++ b/src/sys/sys_sdl2.c
+@@ -148,14 +148,6 @@ void sys_init(sPlatform *pl, int fullscreen, int mutesound) {
+     }
+ #endif
+ 
+-    u32 timer_ms = alis.platform.is_little_endian ? 17 : 20;
+-    sys_timeclock_hz = 1000 / timer_ms;
+-    timer_id = SDL_AddTimer(timer_ms, itroutine, NULL);
+-    if (!timer_id) {
+-        fprintf(stderr, "   Could not create timer: %s\n", SDL_GetError());
+-        exit(-1);
+-    }
+-    
+     printf("  Video initialization...\n");
+     pixels = malloc(width * height * sizeof(*pixels));
+     memset(pixels, 0, width * height * sizeof(*pixels));
+@@ -221,9 +213,13 @@ void sys_init(sPlatform *pl, int fullscreen, int mutesound) {
+     audio_spec->samples = audio_spec->freq / 50;
+     audio_spec->size = audio_spec->samples * 2;
+ #else
+-    if ((audio_id = SDL_OpenAudioDevice(NULL, 0, desired_spec, audio_spec, 0)) <= 0 ) {
+-        fprintf(stderr, "   Could not open audio: %s\n", SDL_GetError());
+-        exit(-1);
++    *audio_spec = *desired_spec;
++    if (!mutesound) {
++        audio_id = SDL_OpenAudioDevice(NULL, 0, desired_spec, audio_spec, 0);
++        if (!audio_id) {
++            fprintf(stderr, "Audio unavailable: %s\n", SDL_GetError());
++            *audio_spec = *desired_spec;
++        }
+     }
+ #endif
+ 
+@@ -255,7 +251,7 @@ void sys_init(sPlatform *pl, int fullscreen, int mutesound) {
+     // isr_step above must already be set up
+     miyoo_audio_run(audio_spec->samples, mutesound);
+ #else
+-    SDL_PauseAudioDevice(audio_id, mutesound);
++    if (audio_id > 0) SDL_PauseAudioDevice(audio_id, 0);
+ #endif
+ 
+     render_sem = SDL_CreateSemaphore(1);
+@@ -358,6 +354,14 @@ u8 sys_start(void) {
+ 
+     if (failure) return -1;
+ 
++    u32 timer_ms = alis.platform.is_little_endian ? 17 : 20;
++    sys_timeclock_hz = 1000 / timer_ms;
++    timer_id = SDL_AddTimer(timer_ms, itroutine, NULL);
++    if (!timer_id) {
++        fprintf(stderr, "   Could not create timer: %s\n", SDL_GetError());
++        exit(-1);
++    }
++
+     alis.state = eAlisStateRunning;
+ 
+     SDL_Thread *thread = SDL_CreateThread(alis_thread, "ALIS", (void *)NULL);
+@@ -395,7 +399,9 @@ void sys_poll_event(void) {
+     miyoo_poll_input();
+ #endif
+ 
++    sys_lock_renderer();
+     sys_render(host.pixelbuf);
++    sys_unlock_renderer();
+ 
+     SDL_PollEvent(&event);
+ 
+@@ -574,8 +580,6 @@ void sys_poll_event(void) {
+ 
+ void sys_render(pixelbuf_t buffer) {
+     
+-    SDL_SemWait(render_sem);
+-    
+     if (dirty_mouse)
+     {
+         dirty_mouse = false;
+@@ -739,7 +743,6 @@ void sys_render(pixelbuf_t buffer) {
+     SDL_RenderPresent(renderer);
+ #endif
+ 
+-    SDL_SemPost(render_sem);
+ }
+ 
+ // Draws the mmx OSD line (cheat/state messages) over the frame,

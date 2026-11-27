@@ -1,5 +1,6 @@
 """Package the built player and its documentation without including private game data."""
 
+import re
 import shutil
 import sys
 import tarfile
@@ -40,6 +41,11 @@ def package(target, player, dist):
                 out.add(player / name, f"MetalMutant.pak/{name}", recursive=False)
     else:
         raise ValueError(target)
+    # Leave the current package for each target in releases/.
+    suffix = archive.name[len(f"MetalMutant-{version}"):]
+    for old in releases.glob(f"MetalMutant-*{suffix}"):
+        if old != archive and re.fullmatch(r"MetalMutant-\d+\.\d+\.\d+" + re.escape(suffix), old.name):
+            old.unlink()
     print(archive)
 
 
