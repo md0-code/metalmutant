@@ -1,5 +1,5 @@
 # patch files must keep their exact line endings or git am breaks
-tools/patches/*.patch -text
+tools/patches/*.patch -text -whitespace
 src/* text eol=lf
 *.ico binary
 *.sh text eol=lf

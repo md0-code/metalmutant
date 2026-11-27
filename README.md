@@ -8,8 +8,8 @@ plus quality-of-life additions:
 - **Config file** (`metal.ini`): data folder, fullscreen, window scale, sound, cheats
 - **English fan translation** — applied in memory at load time, original game
   files are never modified (the game shipped in French)
-- **Cheats**: turbo (F8), slow motion (F7), infinite power (F6, with a one-time
-  self-calibrating memory trainer on F5)
+- **Cheats**: infinite power (F6 on Windows, X on Miyoo), turbo (F8 / R1), and
+  slow motion (F7 / L1). You can still recharge while infinite power is on.
 - **Save states** (F11/F12), Alt+Enter fullscreen toggle, on-screen messages
 
 ## You need your own copy of the game
@@ -22,7 +22,7 @@ that text remains © Silmarils.
 ## Build
 
 Requirements: Windows, [CMake](https://cmake.org), Visual Studio 2022
-(Build Tools suffice), git. Then:
+(Build Tools suffice), Python 3, git. Then:
 
 ```powershell
 .\scripts\setup.ps1 -GameData "D:\path\to\your\metal_mutant_files"
@@ -35,7 +35,7 @@ in the `src/` module, downloads SDL2, builds, and assembles a ready-to-run
 
 ## Build for the Miyoo Mini (Allium CFW)
 
-Requirements: Linux, CMake, git, and the local Miyoo cross toolchain checked
+Requirements: Linux, CMake, Python 3, git, and the local Miyoo cross toolchain checked
 out at `../toolchain` (see its `install-local.sh`). Then:
 
 ```bash
@@ -54,10 +54,10 @@ sound through Allium's OSS shim; the button layout is in
 
 | Layer | Contents | Update cost |
 |---|---|---|
-| `src/` | `mmx.c/h` + font — fully self-contained module (config, translation, trainer, OSD); `mmx_miyoo.c/h/cmake` — Miyoo platform module (fb0 video, evdev input, static SDL2) | copied in, never conflicts |
-| `tools/patches/` | small hooks into 5 upstream files + MSVC build fixes + Miyoo hooks | may need rebasing |
-| `assets/windows/` | `metal.ini`, player README, `translations/english.txt` | independent |
-| `assets/miyoo/` | Miyoo `metal.ini`, `launch.sh`, player README | independent |
+| `src/` | `mmx.c/h` + font — fully self-contained module (config, translation, cheats, OSD); `mmx_miyoo.c/h/cmake` — Miyoo platform module (fb0 video, evdev input, static SDL2) | copied in, never conflicts |
+| `tools/patches/` | game and platform hooks + MSVC build fixes + Miyoo hooks | may need rebasing |
+| `assets/windows/` | `metal.ini`, `translations/english.txt` | independent |
+| `assets/miyoo/` | Miyoo `metal.ini`, `launch.sh` | independent |
 | `tools/UPSTREAM` | pinned upstream repo + commit | bump to move forward |
 
 To move to a newer ALIS version:
@@ -67,12 +67,8 @@ To move to a newer ALIS version:
    Patches apply with `git am --3way`, so clean or trivially-conflicting
    updates just work.
 3. If a patch fails: in `build\alis`, resolve the conflict, `git am --continue`,
-   then regenerate the series with `git format-patch -3 -o ..\..\tools\patches` and
+   then regenerate the series with `git format-patch -4 -o ..\..\tools\patches` and
    commit the refreshed patches together with the `tools/UPSTREAM` bump.
-
-The hooks are deliberately tiny (one `#include` + one call in `script.c`, a
-config block in `main.c`, hotkey cases and an OSD call in `sys_sdl2.c`) to
-keep rebases painless.
 
 ## Credits & license
 

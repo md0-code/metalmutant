@@ -19,30 +19,14 @@ Alt+Enter         toggle fullscreen
 F11 / F12         save state / load state (experimental)
 F8                turbo (cheat, if enabled in metal.ini)
 F7                slow motion (cheat, if enabled in metal.ini)
-F6                infinite power on/off (cheat, needs one-time F5 calibration)
-F5                calibrate infinite power (see below)
+F6                toggle infinite power
 Pause             quit
 
-INFINITE POWER — ONE-TIME CALIBRATION
--------------------------------------
-The engine has to find where the game stores your vital energy. Once
-found it is remembered in cheat.dat and F6 just works from then on.
-
-  1. Start a game, then press F5  ("CALIBRATION" appears on screen).
-  2. Let an enemy hit you (energy bar must go down), press F5 again.
-  3. Repeat step 2 until the screen says "ENERGY LOCKED".
-     (Usually 2-3 hits are enough. Press F5 ONLY right after losing
-     energy — if you press it without having taken damage in between,
-     calibration resets and you start over.)
-  4. Press F6 anytime to freeze your energy at its current level.
+Press F6 once to prevent damage and again to resume taking damage.
+Energy pickups still work while infinite power is on.
 
 All cheat and save-state feedback is shown in-game (green text,
 top-left corner) and mirrored to the console window.
-
-Loading a save state (F12) does NOT require recalibrating — the
-locked address stays valid across save states and across sessions.
-
-To recalibrate (e.g. after a wrong lock), delete cheat.dat and repeat.
 
 TRANSLATION
 -----------

@@ -1,27 +1,16 @@
-From bab26b8a1a747d426b0a90ab267ecc7b375d317c Mon Sep 17 00:00:00 2001
-From: Matei Dobrescu <contact@md0.ro>
-Date: Sat, 11 Jul 2026 15:22:01 +0300
-Subject: [PATCH 2/2] Metal Mutant port integration hooks (mmx module)
+From ecb9b27b099f272c3febb4c44a73253012297cbc Mon Sep 17 00:00:00 2001
+From: md0-code <contact@md0.ro>
+Date: Fri, 27 Nov 2026 17:57:17 +0200
+Subject: [PATCH] Integrate Metal Mutant configuration, translation and cheat
+ controls
 
-Wires the self-contained mmx module (mmx.c/mmx.h/mmx_font.h, shipped
-separately) into the engine:
-
-- CMakeLists: build src/mmx.c
-- main.c: metal.ini config (data dir, fullscreen, scale, mute,
-  language, cheats), default data path next to the exe, reimplemented
-  -u unpack mode (was stubbed out upstream)
-- script.c: apply translation patching in script_init
-- sys_sdl2.c: window title, OSD renderer, cheat hotkeys (F5-F8),
-  Alt+Enter fullscreen toggle, per-frame cheat freeze; F9 wav export
-  removed
-
-Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>
 ---
  CMakeLists.txt     |   1 +
- src/main.c         | 123 +++++++++++++++++++++++++++++++++++++++++--
+ src/addnames.c     |   5 ++
+ src/main.c         | 123 +++++++++++++++++++++++++++++++++++++++++++--
  src/script.c       |   5 +-
- src/sys/sys_sdl2.c | 127 +++++++++++++++++++++++++++++++++++++--------
- 4 files changed, 230 insertions(+), 26 deletions(-)
+ src/sys/sys_sdl2.c | 118 +++++++++++++++++++++++++++++++++++--------
+ 5 files changed, 226 insertions(+), 26 deletions(-)
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
 index 388b753..b1fb33b 100644
@@ -35,6 +24,29 @@ index 388b753..b1fb33b 100644
      ${CMAKE_CURRENT_LIST_DIR}/src/newalis.c
      ${CMAKE_CURRENT_LIST_DIR}/src/export.c
  #   ${CMAKE_CURRENT_LIST_DIR}/src/font.c
+diff --git a/src/addnames.c b/src/addnames.c
+index 4ab154c..9bfffb3 100644
+--- a/src/addnames.c
++++ b/src/addnames.c
+@@ -23,6 +23,7 @@
+ #include "alis_private.h"
+ #include "image.h"
+ #include "mem.h"
++#include "mmx.h"
+ 
+ // ============================================================================
+ #pragma mark - Add routines
+@@ -139,6 +140,10 @@ static void amainb(void) {
+ // Addname no. 17 opcode 0x20 amainw
+ static void amainw(void) {
+     s16 offset = script_read16();
++    // Metal Mutant subtracts damage from its main-script vital energy word.
++    if (offset == 0xb8 && (s16)alis.varD7 < 0 &&
++        alis.platform.uid == EGameMetalMutant && mmx_power_enabled())
++        return;
+     xadd16(alis.basemain + offset, (s16)alis.varD7);
+ }
+ 
 diff --git a/src/main.c b/src/main.c
 index 5289ec7..6996001 100644
 --- a/src/main.c
@@ -224,7 +236,7 @@ index b346bf1..d241226 100644
      s16 insert = debprotf(id);
      if (insert > 0 && insert < alis.nbprog)
 diff --git a/src/sys/sys_sdl2.c b/src/sys/sys_sdl2.c
-index b2d8442..a8ff5ef 100644
+index b2d8442..b43c524 100644
 --- a/src/sys/sys_sdl2.c
 +++ b/src/sys/sys_sdl2.c
 @@ -40,8 +40,12 @@
@@ -249,13 +261,11 @@ index b2d8442..a8ff5ef 100644
      if (window == NULL) {
          fprintf(stderr, "   Could not create %.0fx%.0f window: %s\n", (width * scale_x), (height * scale_y), SDL_GetError());
          exit(-1);
-@@ -272,12 +276,22 @@ void sys_sleep_interactive(s32 *loop, s32 intr)
+@@ -272,12 +276,18 @@ void sys_sleep_interactive(s32 *loop, s32 intr)
  
  void sys_delay_loop(void)
  {
 -    sys_sleep_until(&loop_time, 4000);
-+    mmx_cheat_frame(alis.mem);
-+
 +    if (mmx_turbo)
 +        return;
 +
@@ -265,8 +275,6 @@ index b2d8442..a8ff5ef 100644
  void sys_delay_frame(void)
  {
 -    sys_sleep_until(&frame_time, k_frame_ticks * alis.ctiming);
-+    mmx_cheat_frame(alis.mem);
-+
 +    if (mmx_turbo)
 +        return;
 +
@@ -274,7 +282,7 @@ index b2d8442..a8ff5ef 100644
  }
  
  void sys_sleep_until_music_stops(void)
-@@ -425,30 +439,49 @@ void sys_poll_event(void) {
+@@ -425,30 +435,44 @@ void sys_poll_event(void) {
  //                    break;
  //                }
  
@@ -314,12 +322,7 @@ index b2d8442..a8ff5ef 100644
 +
 +                case SDLK_F6:
 +                    if (mmx_cfg.cheats)
-+                        mmx_cheat_toggle_power(alis.mem);
-+                    break;
-+
-+                case SDLK_F5:
-+                    if (mmx_cfg.cheats)
-+                        mmx_cheat_mark(alis.mem, kHostRAMSize);
++                        mmx_cheat_toggle_power();
 +                    break;
 +
 +                case SDLK_F7:
@@ -328,20 +331,20 @@ index b2d8442..a8ff5ef 100644
 +                        mmx_turbo = 0;
 +                        mmx_osd("SLOW MOTION %s", mmx_slowmo ? "ON" : "OFF");
 +                    }
-                     break;
--                    
++                    break;
 +
 +                case SDLK_RETURN:
 +                    if (event.key.keysym.mod & KMOD_ALT) {
 +                        u32 fs = SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN_DESKTOP;
 +                        SDL_SetWindowFullscreen(window, fs ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
 +                    }
-+                    break;
+                     break;
+-                    
 +
                  default:
                      break;
              }
-@@ -652,14 +685,64 @@ void sys_render(pixelbuf_t buffer) {
+@@ -652,14 +676,64 @@ void sys_render(pixelbuf_t buffer) {
      }
  
      SDL_UpdateTexture(texture, NULL, pixels, width * sizeof(*pixels));
@@ -408,6 +411,3 @@ index b2d8442..a8ff5ef 100644
  // ============================================================================
  #pragma mark - SDL2 System deinit
  // ============================================================================
--- 
-2.53.0.vfs.0.7
-

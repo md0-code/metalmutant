@@ -9,7 +9,7 @@
 // Input: the Miyoo's buttons arrive as keyboard keycodes on
 //   /dev/input/event*. They are translated to the SDL keys the engine
 //   already understands (arrows, Space, Esc, Return, and the port's
-//   F5-F8/F11/F12 hotkeys) and mirrored into a local keyboard-state array
+//   F6-F8/F11/F12 hotkeys) and mirrored into a local keyboard-state array
 //   that replaces SDL_GetKeyboardState.
 //
 
@@ -117,7 +117,6 @@ static const sMiyooKey key_map[] = {
     { KEY_ENTER,     SDL_SCANCODE_RETURN, SDLK_RETURN, 0 },    // Start
     { KEY_RIGHTCTRL, SDL_SCANCODE_F1,     SDLK_F1,     0 },    // Select
     { KEY_LEFTSHIFT, SDL_SCANCODE_F6,     SDLK_F6,     0 },    // X: infinite power
-    { KEY_LEFTALT,   SDL_SCANCODE_F5,     SDLK_F5,     0 },    // Y: calibrate
     { 18,            SDL_SCANCODE_F7,     SDLK_F7,     0 },    // L1: slow motion
     { 20,            SDL_SCANCODE_F8,     SDLK_F8,     0 },    // R1: turbo
     { KEY_TAB,       SDL_SCANCODE_F11,    SDLK_F11,    0 },    // L2: save state

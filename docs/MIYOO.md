@@ -31,27 +31,13 @@ Engine features added by this port:
 L2 / R2           save state / load state (experimental)
 R1                turbo (cheat, if enabled in metal.ini)
 L1                slow motion (cheat, if enabled in metal.ini)
-X                 infinite power on/off (cheat, needs one-time Y calibration)
-Y                 calibrate infinite power (see below)
+X                 toggle infinite power
 
-INFINITE POWER — ONE-TIME CALIBRATION
--------------------------------------
-The engine has to find where the game stores your vital energy. Once
-found it is remembered in cheat.dat and X just works from then on.
-
-  1. Start a game, then press Y  ("CALIBRATION" appears on screen).
-  2. Let an enemy hit you (energy bar must go down), press Y again.
-  3. Repeat step 2 until the screen says "ENERGY LOCKED".
-     (Usually 2-3 hits are enough. Press Y ONLY right after losing
-     energy — if you press it without having taken damage in between,
-     calibration resets and you start over.)
-  4. Press X anytime to freeze your energy at its current level.
+Press X once to prevent damage and again to resume taking damage.
+Energy pickups still work while infinite power is on.
 
 All cheat and save-state feedback is shown in-game (green text,
 top-left corner); the messages name the actual device buttons.
-
-Loading a save state (R2) does NOT require recalibrating. To
-recalibrate (e.g. after a wrong lock), delete cheat.dat and repeat.
 
 TRANSLATION
 -----------

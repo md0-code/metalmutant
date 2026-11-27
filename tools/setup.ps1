@@ -35,7 +35,7 @@ if ($LASTEXITCODE -ne 0) { throw "Cannot checkout pinned commit $sha" }
 Copy-Item (Join-Path $Root 'src/mmx*')          (Join-Path $Alis 'src\') -Force
 Copy-Item (Join-Path $Root 'assets\alis32.ico') (Join-Path $Alis 'src\icons\') -Force
 
-git -C $Alis am --abort 2>$null | Out-Null
+if (Test-Path (Join-Path $Alis '.git/rebase-apply')) { git -C $Alis am --abort }
 $patches = Get-ChildItem (Join-Path $Root 'tools/patches/*.patch') | Sort-Object Name
 foreach ($p in $patches) {
     git -C $Alis am --3way $p.FullName
@@ -71,6 +71,9 @@ Copy-Item (Join-Path $sdlDir 'lib\x64\SDL2.dll') $Out -Force
 Copy-Item (Join-Path $Root 'assets/windows/*') $Out -Recurse -Force
 
 Copy-Item (Join-Path $Root 'docs/NOTES.md') (Join-Path $Out 'README.txt') -Force
+
+python (Join-Path $Root 'tools/package.py') windows $Out (Join-Path $Root 'dist')
+if ($LASTEXITCODE -ne 0) { throw 'Windows packaging failed' }
 
 if ($GameData -and (Test-Path $GameData)) {
     Copy-Item (Join-Path $GameData '*') (Join-Path $Out 'data\') -Force

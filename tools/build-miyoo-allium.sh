@@ -162,7 +162,6 @@ fi
 
 PACKAGE_DEST_ROOT="${ROOT_DIR}/${DIST_DIR}/miyoo-allium"
 PACKAGE_DEST="${PACKAGE_DEST_ROOT}/${PACKAGE_NAME}"
-rm -rf "${PACKAGE_DEST}"
 mkdir -p "${PACKAGE_DEST}/data"
 
 cp "${BINARY}" "${PACKAGE_DEST}/metalmutant"
@@ -170,13 +169,15 @@ cp "${BINARY}" "${PACKAGE_DEST}/metalmutant"
 cp "${ROOT_DIR}/assets/miyoo/launch.sh" "${PACKAGE_DEST}/launch.sh"
 cp "${ROOT_DIR}/assets/miyoo/metal.ini" "${PACKAGE_DEST}/metal.ini"
 cp "${ROOT_DIR}/docs/MIYOO.md" "${PACKAGE_DEST}/README-MIYOO.txt"
-cp -r "${ROOT_DIR}/assets/windows/translations" "${PACKAGE_DEST}/translations"
+cp -r "${ROOT_DIR}/assets/windows/translations" "${PACKAGE_DEST}/"
 cat > "${PACKAGE_DEST}/data/PUT-GAME-FILES-HERE.txt" <<'EOF'
 Copy your original Metal Mutant game files (Atari ST or DOS version)
 into this folder. The set must include MAIN.IO — that is the file the
 engine looks for. No game data is distributed with this port.
 EOF
 chmod +x "${PACKAGE_DEST}/metalmutant" "${PACKAGE_DEST}/launch.sh"
+
+python3 "${ROOT_DIR}/tools/package.py" miyoo "${PACKAGE_DEST}" "${ROOT_DIR}/${DIST_DIR}"
 
 echo
 echo "========================================"
