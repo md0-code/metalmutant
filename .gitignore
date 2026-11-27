@@ -1,7 +1,14 @@
 # build tree (cloned engine, SDL2, output)
 build/
 build-miyoo-allium/
-dist/miyoo-allium/
+/dist/
+/work/
+/AGENTS.md
+/PLAN.md
+/TODO.md
+/ISSUES.md
+/docs/DEVELOPMENT.md
+/docs/dev/
 
 # never commit game data or runtime files
 *.IO
