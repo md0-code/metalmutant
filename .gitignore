@@ -1,6 +1,5 @@
 # build tree (cloned engine, SDL2, output)
 build/
-build-miyoo-allium/
 /dist/
 /work/
 /AGENTS.md
@@ -17,3 +16,4 @@ build-miyoo-allium/
 *.fic
 alis.state
 cheat.dat
+/data/

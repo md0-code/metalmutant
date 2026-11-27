@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Metal Mutant port — one-shot setup & build for the Miyoo Mini (Allium CFW).
 #
-#   ./build-miyoo-allium.sh [Release|Debug] [--clean]
+#   bash tools/build-miyoo-allium.sh [Release|Debug] [--clean]
 #
 # Clones the pinned upstream ALIS engine, drops in the mmx + mmx_miyoo
 # modules, applies the patch series, cross-compiles with the local Miyoo
@@ -13,7 +13,7 @@
 # Metal Mutant .IO files into the package's data/ folder.
 set -euo pipefail
 
-BUILD_DIR="${BUILD_DIR:-build-miyoo-allium}"
+BUILD_DIR="${BUILD_DIR:-build/miyoo}"
 CONFIG="Release"
 CLEAN=0
 for arg in "$@"; do
@@ -166,10 +166,10 @@ mkdir -p "${PACKAGE_DEST}/data"
 
 cp "${BINARY}" "${PACKAGE_DEST}/metalmutant"
 "${TOOLCHAIN_DIR}/bin/arm-linux-gnueabihf-strip" "${PACKAGE_DEST}/metalmutant"
-cp "${ROOT_DIR}/assets/miyoo/launch.sh" "${PACKAGE_DEST}/launch.sh"
-cp "${ROOT_DIR}/assets/miyoo/metal.ini" "${PACKAGE_DEST}/metal.ini"
-cp "${ROOT_DIR}/docs/MIYOO.md" "${PACKAGE_DEST}/README-MIYOO.txt"
-cp -r "${ROOT_DIR}/assets/windows/translations" "${PACKAGE_DEST}/"
+cp "${ROOT_DIR}/tools/player/miyoo/launch.sh" "${PACKAGE_DEST}/launch.sh"
+cp "${ROOT_DIR}/tools/player/miyoo/metal.ini" "${PACKAGE_DEST}/metal.ini"
+cp "${ROOT_DIR}/docs/NOTES.md" "${PACKAGE_DEST}/README-MIYOO.txt"
+cp -r "${ROOT_DIR}/assets/translations" "${PACKAGE_DEST}/"
 cat > "${PACKAGE_DEST}/data/PUT-GAME-FILES-HERE.txt" <<'EOF'
 Copy your original Metal Mutant game files (Atari ST or DOS version)
 into this folder. The set must include MAIN.IO — that is the file the

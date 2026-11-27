@@ -1,49 +1,26 @@
-METAL MUTANT (Silmarils, 1991) — modern Windows port
-=====================================================
+# Player notes
 
-Runs the original, untouched game files through a re-implementation of
-Silmarils' ALIS engine (https://github.com/maestun/alis) with local
-additions: config file, translation layer, cheat hotkeys.
+## Windows
 
-RUN
----
-Double-click MetalMutant.exe. Everything is configured in metal.ini
-(data folder, fullscreen, window scale, sound, language, cheats).
+Double-click `MetalMutant.exe`. Set the data folder, fullscreen, scale, sound, language and cheats in `metal.ini`. Use Alt+Enter to toggle fullscreen and Pause to quit.
 
-KEYS
-----
-In-game controls are the original ones — see the INFO option in the
-main menu or the original manual. Engine keys added by this port:
+## Miyoo Mini (Allium)
 
-Alt+Enter         toggle fullscreen
-F11 / F12         save state / load state (experimental)
-F8                turbo (cheat, if enabled in metal.ini)
-F7                slow motion (cheat, if enabled in metal.ini)
-F6                toggle infinite power
-Pause             quit
+Copy `MetalMutant.pak` into `Apps/` on the SD card. Put the original Atari ST or DOS game files, including `MAIN.IO`, into its `data/` folder. The D-pad moves, A fires, B sends Escape, Start sends Return, Select sends F1, and Menu quits.
 
-Press F6 once to prevent damage and again to resume taking damage.
-Energy pickups still work while infinite power is on.
+## Cheats and save states
 
-All cheat and save-state feedback is shown in-game (green text,
-top-left corner) and mirrored to the console window.
+| Action | Windows | Miyoo |
+|---|---|---|
+| Toggle infinite power | F6 | X |
+| Toggle slow motion | F7 | L1 |
+| Toggle turbo | F8 | R1 |
+| Save / load state (experimental) | F11 / F12 | L2 / R2 |
 
-TRANSLATION
------------
-translations\english.txt is applied at load time by patching the
-original French strings in memory — the game files on disk are never
-modified. Edit the file to improve wording, or comment out the
-"language=" line in metal.ini to play in French. Rule: a translated
-line may not be longer than the original (it will be truncated).
+Set `cheats=1` in `metal.ini` to enable the three cheats. Infinite power prevents damage and allows healing. Messages appear in the upper-left corner. The INFO option in the main menu explains the original game controls.
 
-NOTE ON COPY PROTECTION
------------------------
-The original game may occasionally ask for a word from the back of the
-game box ("CONTROL TEST"). Box scans can be found on the Hall of Light
-page for Metal Mutant (https://hol.abime.net/2456) or on abandonware
-archive sites.
+## Translation and game data
 
-CREDITS
--------
-Game: Silmarils, 1991. Engine re-implementation: the ALIS project
-(Olivier Huguenot, Vadim Kindl, MIT license). Not affiliated.
+The English translation replaces French strings in memory. Comment out `language=` to play in French. When editing `translations/english.txt`, keep each replacement within the original string length.
+
+The original CONTROL TEST can ask for a word from the game box. On Miyoo, load a save made after the check or restart the game. [Box scans](https://hol.abime.net/2456)

@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ("README.md", "LICENSE", "docs/CHANGELOG.md", "docs/THIRD_PARTY.md",
-        "docs/NOTES.md", "docs/MIYOO.md")
+        "docs/NOTES.md")
 
 
 def package(target, player, dist):

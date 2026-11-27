@@ -1,6 +1,6 @@
 # Metal Mutant port — one-shot setup & build (Windows, VS 2022 + CMake).
 #
-#   .\scripts\setup.ps1 [-GameData <path to original .IO files>] [-Clean]
+#   .\tools\setup.ps1 [-GameData <path to original .IO files>] [-Clean]
 #
 # Clones the pinned upstream ALIS engine, drops in the mmx module, applies
 # the patch series, builds, and assembles a ready-to-run MetalMutant folder.
@@ -68,7 +68,8 @@ $Out = Join-Path $Build 'MetalMutant'
 New-Item -ItemType Directory -Force $Out, (Join-Path $Out 'data') > $null
 Copy-Item (Join-Path $Alis 'build\Release\alis.exe') (Join-Path $Out 'MetalMutant.exe') -Force
 Copy-Item (Join-Path $sdlDir 'lib\x64\SDL2.dll') $Out -Force
-Copy-Item (Join-Path $Root 'assets/windows/*') $Out -Recurse -Force
+Copy-Item (Join-Path $Root 'tools/player/windows/metal.ini') $Out -Force
+Copy-Item (Join-Path $Root 'assets/translations') $Out -Recurse -Force
 
 Copy-Item (Join-Path $Root 'docs/NOTES.md') (Join-Path $Out 'README.txt') -Force
 
@@ -76,10 +77,13 @@ python (Join-Path $Root 'tools/package.py') windows $Out (Join-Path $Root 'dist'
 if ($LASTEXITCODE -ne 0) { throw 'Windows packaging failed' }
 
 if ($GameData -and (Test-Path $GameData)) {
-    Copy-Item (Join-Path $GameData '*') (Join-Path $Out 'data\') -Force
-    Write-Host "`nDone. Play: $Out\MetalMutant.exe"
+    $dest = Join-Path $Root 'dist/data'
+    if ((Resolve-Path $GameData).Path -ne (Resolve-Path $dest).Path) {
+        Get-ChildItem -LiteralPath $GameData -File | Copy-Item -Destination $dest -Force
+    }
+    Write-Host "`nDone. Play: $Root\dist\MetalMutant.exe"
 }
 else {
     Write-Host "`nBuilt OK. Now copy your original Metal Mutant files (*.IO etc.)"
-    Write-Host "into $Out\data\ and run MetalMutant.exe"
+    Write-Host "into $Root\dist\data\ and run MetalMutant.exe"
 }
